@@ -18,7 +18,7 @@ export const getDashboardStats = async (req, res, next) => {
       SELECT 
         (SELECT COUNT(*) FROM products WHERE is_active = 1) as total_products,
         (SELECT COUNT(*) FROM orders) as total_orders,
-        (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'completed') as total_revenue,
+        (SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE status = 'completed') as total_revenue,
         (SELECT COUNT(*) FROM orders WHERE status = 'pending') as pending_orders
     `);
 
@@ -26,7 +26,7 @@ export const getDashboardStats = async (req, res, next) => {
     const [todayStats] = await executeQuery(`
       SELECT 
         COUNT(*) as today_orders,
-        COALESCE(SUM(total_amount), 0) as today_revenue
+        COALESCE(SUM(total_price), 0) as today_revenue
       FROM orders 
       WHERE DATE(created_at) = CURDATE() AND status = 'completed'
     `);
@@ -35,7 +35,7 @@ export const getDashboardStats = async (req, res, next) => {
     const [monthStats] = await executeQuery(`
       SELECT 
         COUNT(*) as month_orders,
-        COALESCE(SUM(total_amount), 0) as month_revenue
+        COALESCE(SUM(total_price), 0) as month_revenue
       FROM orders 
       WHERE YEAR(created_at) = YEAR(CURDATE()) 
         AND MONTH(created_at) = MONTH(CURDATE()) 

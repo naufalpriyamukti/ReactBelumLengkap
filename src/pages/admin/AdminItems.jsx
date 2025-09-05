@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import AdminSidebar from '../../components/AdminSidebar';
+import { apiService } from '../../services/api';
 
 const AdminItems = () => {
   const { isLoggedIn, isAdmin } = useAuth();
@@ -10,11 +11,18 @@ const AdminItems = () => {
   const [products, setProducts] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [formData, setFormData] = useState({
     name: '',
+    description: '',
     price: '',
-    productId: '',
-    bonus: ''
+    amount: '',
+    currency: 'IDR',
+    product_id: '',
+    image: null
   });
 
   useEffect(() => {
@@ -23,32 +31,49 @@ const AdminItems = () => {
       return;
     }
     
-    // TODO: Replace with actual API calls
-    // fetchItems();
-    // fetchProducts();
-    
-    // Mock data
-    const mockProducts = [
-      { id: 1, name: 'Mobile Legends' },
-      { id: 2, name: 'Free Fire' },
-      { id: 3, name: 'PUBG Mobile' },
-      { id: 4, name: 'Genshin Impact' }
-    ];
-    
-    const mockItems = [
-      { id: 1, name: '86 Diamond', price: 20000, productId: 1, productName: 'Mobile Legends', bonus: '0 Bonus' },
-      { id: 2, name: '172 Diamond', price: 40000, productId: 1, productName: 'Mobile Legends', bonus: '0 Bonus' },
-      { id: 3, name: '100 Diamond', price: 15000, productId: 2, productName: 'Free Fire', bonus: '10 Bonus' },
-      { id: 4, name: '60 UC', price: 12000, productId: 3, productName: 'PUBG Mobile', bonus: '5 Bonus' }
-    ];
-    
-    setProducts(mockProducts);
-    setItems(mockItems);
+    fetchItems();
+    fetchProducts();
   }, [isLoggedIn, isAdmin, navigate]);
+
+  const fetchItems = async () => {
+    try {
+      setLoading(true);
+      const response = await apiService.get('/items');
+      if (response.data.success) {
+        setItems(response.data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching items:', error);
+      alert('Gagal memuat data item');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const response = await apiService.get('/products');
+      if (response.data.success) {
+        setProducts(response.data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    }
+  };
 
   const handleAdd = () => {
     setEditingItem(null);
-    setFormData({ name: '', price: '', productId: '', bonus: '' });
+    setFormData({
+      name: '',
+      description: '',
+      price: '',
+      amount: '',
+      currency: 'IDR',
+      product_id: '',
+      image: null
+    });
+    setSelectedImage(null);
+    setImagePreview('');
     setShowModal(true);
   };
 
@@ -56,46 +81,80 @@ const AdminItems = () => {
     setEditingItem(item);
     setFormData({
       name: item.name,
+      description: item.description || '',
       price: item.price,
-      productId: item.productId,
-      bonus: item.bonus
+      amount: item.amount,
+      currency: item.currency || 'IDR',
+      product_id: item.product_id,
+      image: null
     });
+    setSelectedImage(null);
+    setImagePreview(item.image || '');
     setShowModal(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Yakin ingin menghapus item ini?')) {
-      setItems(items.filter(i => i.id !== id));
+      try {
+        setLoading(true);
+        const response = await apiService.delete(`/items/${id}`);
+        if (response.data.success) {
+          setItems(items.filter(i => i.id !== id));
+          alert('Item berhasil dihapus');
+        }
+      } catch (error) {
+        console.error('Error deleting item:', error);
+        alert('Gagal menghapus item');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
-    const productName = products.find(p => p.id === parseInt(formData.productId))?.name || '';
-    
-    if (editingItem) {
-      setItems(items.map(i => 
-        i.id === editingItem.id ? { 
-          ...i, 
-          ...formData, 
-          price: parseInt(formData.price),
-          productId: parseInt(formData.productId),
-          productName 
-        } : i
-      ));
-    } else {
-      const newItem = {
-        id: Date.now(),
-        ...formData,
-        price: parseInt(formData.price),
-        productId: parseInt(formData.productId),
-        productName
-      };
-      setItems([...items, newItem]);
+    try {
+      setLoading(true);
+      const submitData = new FormData();
+      
+      submitData.append('name', formData.name);
+      submitData.append('description', formData.description);
+      submitData.append('price', formData.price);
+      submitData.append('amount', formData.amount);
+      submitData.append('currency', formData.currency);
+      submitData.append('product_id', formData.product_id);
+      
+      if (selectedImage) {
+        submitData.append('image', selectedImage);
+      }
+
+      let response;
+      if (editingItem) {
+        response = await apiService.put(`/items/${editingItem.id}`, submitData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+      } else {
+        response = await apiService.post('/items', submitData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+      }
+
+      if (response.data.success) {
+        await fetchItems(); // Refresh the list
+        setShowModal(false);
+        alert(editingItem ? 'Item berhasil diperbarui' : 'Item berhasil ditambahkan');
+      }
+    } catch (error) {
+      console.error('Error saving item:', error);
+      alert('Gagal menyimpan item');
+    } finally {
+      setLoading(false);
     }
-    
-    setShowModal(false);
   };
 
   const handleChange = (e) => {
@@ -103,6 +162,53 @@ const AdminItems = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  // Drag and drop handlers
+  const handleDrag = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleImageFile(e.dataTransfer.files[0]);
+    }
+  }, []);
+
+  const handleImageFile = (file) => {
+    if (file && file.type.startsWith('image/')) {
+      setSelectedImage(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      alert('File harus berupa gambar');
+    }
+  };
+
+  const handleFileInput = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleImageFile(e.target.files[0]);
+    }
+  };
+
+  const getProductName = (productId) => {
+    const product = products.find(p => p.id === productId);
+    return product ? product.name : 'Unknown Product';
   };
 
   if (!isLoggedIn() || !isAdmin()) {
@@ -116,10 +222,12 @@ const AdminItems = () => {
       <main className="admin-main">
         <div className="admin-header">
           <h1>Kelola Item</h1>
-          <button onClick={handleAdd} className="add-button">
+          <button onClick={handleAdd} className="add-button" disabled={loading}>
             Tambah Item
           </button>
         </div>
+        
+        {loading && <div className="loading">Memuat...</div>}
         
         <div className="table-container">
           <table className="admin-table">
@@ -129,7 +237,8 @@ const AdminItems = () => {
                 <th>Nama Item</th>
                 <th>Produk</th>
                 <th>Harga</th>
-                <th>Bonus</th>
+                <th>Jumlah</th>
+                <th>Gambar</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -138,19 +247,31 @@ const AdminItems = () => {
                 <tr key={item.id}>
                   <td>{item.id}</td>
                   <td>{item.name}</td>
-                  <td>{item.productName}</td>
-                  <td>Rp {item.price.toLocaleString()}</td>
-                  <td>{item.bonus}</td>
+                  <td>{getProductName(item.product_id)}</td>
+                  <td>Rp {item.price?.toLocaleString()}</td>
+                  <td>{item.amount}</td>
+                  <td>
+                    {item.image && (
+                      <img 
+                        src={item.image.startsWith('http') ? item.image : `http://localhost:3001${item.image}`} 
+                        alt={item.name} 
+                        className="table-image" 
+                        style={{width: '50px', height: '50px', objectFit: 'cover', borderRadius: '4px'}}
+                      />
+                    )}
+                  </td>
                   <td>
                     <button 
                       onClick={() => handleEdit(item)}
                       className="edit-button"
+                      disabled={loading}
                     >
                       Edit
                     </button>
                     <button 
                       onClick={() => handleDelete(item.id)}
                       className="delete-button"
+                      disabled={loading}
                     >
                       Hapus
                     </button>
@@ -167,21 +288,10 @@ const AdminItems = () => {
               <h3>{editingItem ? 'Edit Item' : 'Tambah Item'}</h3>
               <form onSubmit={handleSubmit}>
                 <div className="form-group">
-                  <label>Nama Item</label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-                
-                <div className="form-group">
                   <label>Produk</label>
                   <select
-                    name="productId"
-                    value={formData.productId}
+                    name="product_id"
+                    value={formData.product_id}
                     onChange={handleChange}
                     required
                   >
@@ -193,6 +303,40 @@ const AdminItems = () => {
                     ))}
                   </select>
                 </div>
+
+                <div className="form-group">
+                  <label>Nama Item</label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Contoh: 86 Diamonds"
+                    required
+                  />
+                </div>
+                
+                <div className="form-group">
+                  <label>Deskripsi</label>
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    placeholder="Deskripsi item..."
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Jumlah/Amount</label>
+                  <input
+                    type="text"
+                    name="amount"
+                    value={formData.amount}
+                    onChange={handleChange}
+                    placeholder="Contoh: 86 Diamonds, 100 UC"
+                    required
+                  />
+                </div>
                 
                 <div className="form-group">
                   <label>Harga</label>
@@ -201,29 +345,86 @@ const AdminItems = () => {
                     name="price"
                     value={formData.price}
                     onChange={handleChange}
+                    min="0"
+                    step="100"
                     required
                   />
                 </div>
+
+                <div className="form-group">
+                  <label>Mata Uang</label>
+                  <select
+                    name="currency"
+                    value={formData.currency}
+                    onChange={handleChange}
+                  >
+                    <option value="IDR">IDR (Rupiah)</option>
+                    <option value="USD">USD (Dollar)</option>
+                  </select>
+                </div>
                 
                 <div className="form-group">
-                  <label>Bonus</label>
-                  <input
-                    type="text"
-                    name="bonus"
-                    value={formData.bonus}
-                    onChange={handleChange}
-                    placeholder="e.g. 10 Bonus"
-                  />
+                  <label>Gambar Item</label>
+                  <div 
+                    className={`image-upload-area ${dragActive ? 'drag-active' : ''}`}
+                    onDragEnter={handleDrag}
+                    onDragLeave={handleDrag}
+                    onDragOver={handleDrag}
+                    onDrop={handleDrop}
+                    style={{
+                      border: '2px dashed #ccc',
+                      borderRadius: '8px',
+                      padding: '20px',
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                      backgroundColor: dragActive ? '#f0f8ff' : '#fafafa',
+                      borderColor: dragActive ? '#007bff' : '#ccc'
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInput}
+                      style={{ display: 'none' }}
+                      id="image-upload"
+                    />
+                    <label htmlFor="image-upload" style={{ cursor: 'pointer' }}>
+                      {imagePreview ? (
+                        <div>
+                          <img 
+                            src={imagePreview} 
+                            alt="Preview" 
+                            style={{
+                              maxWidth: '200px',
+                              maxHeight: '200px',
+                              objectFit: 'cover',
+                              borderRadius: '4px',
+                              marginBottom: '10px'
+                            }}
+                          />
+                          <p>Klik atau drag gambar baru untuk mengganti</p>
+                        </div>
+                      ) : (
+                        <div>
+                          <p>📷 Drag & drop gambar atau klik untuk upload</p>
+                          <p style={{ fontSize: '14px', color: '#666' }}>
+                            Format: JPG, PNG, GIF (Max: 5MB)
+                          </p>
+                        </div>
+                      )}
+                    </label>
+                  </div>
                 </div>
                 
                 <div className="modal-actions">
-                  <button type="submit" className="save-button">
-                    {editingItem ? 'Update' : 'Tambah'}
+                  <button type="submit" className="save-button" disabled={loading}>
+                    {loading ? 'Menyimpan...' : (editingItem ? 'Update' : 'Tambah')}
                   </button>
                   <button 
                     type="button" 
                     onClick={() => setShowModal(false)}
                     className="cancel-button"
+                    disabled={loading}
                   >
                     Batal
                   </button>

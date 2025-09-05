@@ -3,7 +3,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import ProductCard from '../../components/ProductCard';
 import Carousel from '../../components/Carousel';
-import { productsAPI } from '../../services/api';
+import { apiService } from '../../services/api';
 import '../../css/user.css';
 
 const UserHome = () => {
@@ -18,9 +18,12 @@ const UserHome = () => {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const response = await productsAPI.getAll({ active: true });
-      const productsData = response.data.data.products;
-      setProducts(productsData);
+      const response = await apiService.get('/products');
+      if (response.data.success) {
+        setProducts(response.data.data);
+      } else {
+        setError('Gagal memuat produk');
+      }
     } catch (err) {
       console.error('Error fetching products:', err);
       setError('Gagal memuat produk. Silakan coba lagi.');

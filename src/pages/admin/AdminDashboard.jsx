@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import AdminSidebar from '../../components/AdminSidebar';
+import { apiService } from '../../services/api';
 import '../../css/admin.css';
 
 const AdminDashboard = () => {
@@ -20,19 +21,32 @@ const AdminDashboard = () => {
       return;
     }
     
-    // TODO: Replace with actual API call
-    // fetchDashboardStats();
-    
-    // Mock stats data
-    const mockStats = {
-      totalProducts: 12,
-      totalOrders: 156,
-      totalRevenue: 15600000,
-      pendingOrders: 8
-    };
-    
-    setStats(mockStats);
+    fetchDashboardStats();
   }, [isLoggedIn, isAdmin, navigate]);
+
+  const fetchDashboardStats = async () => {
+    try {
+      const response = await apiService.get('/reports/dashboard');
+      if (response.data.success) {
+        const data = response.data.data.overview;
+        setStats({
+          totalProducts: data.total_products || 0,
+          totalOrders: data.total_orders || 0,
+          totalRevenue: data.total_revenue || 0,
+          pendingOrders: data.pending_orders || 0
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      // Fallback to default values on error
+      setStats({
+        totalProducts: 0,
+        totalOrders: 0,
+        totalRevenue: 0,
+        pendingOrders: 0
+      });
+    }
+  };
 
   if (!isLoggedIn() || !isAdmin()) {
     return null;
