@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { authAPI } from '../../services/api';
 import { UserIcon, LockIcon, EmailIcon, GameIcon, SettingsIcon } from '../../components/Icons';
 import '../../css/auth.css';
 
@@ -42,26 +43,26 @@ const Register = () => {
     setLoading(true);
 
     try {
-      // TODO: Replace with actual API call
-      // const response = await axios.post('/api/auth/register', formData);
-      
-      // Mock registration for testing
-      const newUser = {
-        id: Date.now(),
+      const registerData = {
         username: formData.username,
         email: formData.email,
+        password: formData.password,
         role: formData.role
       };
       
-      login(newUser);
+      const response = await authAPI.register(registerData);
+      const { user, token } = response.data.data;
       
-      if (newUser.role === 'admin') {
+      login(user, token);
+      
+      if (user.role === 'admin') {
         navigate('/admin');
       } else {
         navigate('/');
       }
     } catch (err) {
-      setError('Registration failed. Please try again.');
+      const message = err.response?.data?.message || 'Registration failed. Please try again.';
+      setError(message);
     } finally {
       setLoading(false);
     }

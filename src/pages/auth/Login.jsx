@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { authAPI } from '../../services/api';
 import { UserIcon, LockIcon, EmailIcon, GameIcon } from '../../components/Icons';
 import '../../css/auth.css';
 
 const Login = () => {
   const [formData, setFormData] = useState({
-    usernameOrEmail: '',
+    email: '',
     password: ''
   });
   const [error, setError] = useState('');
@@ -28,26 +29,19 @@ const Login = () => {
     setError('');
 
     try {
-      // TODO: Replace with actual API call
-      // const response = await axios.post('/api/auth/login', formData);
+      const response = await authAPI.login(formData);
+      const { user, token } = response.data.data;
       
-      // Mock login for testing
-      const mockUser = {
-        id: 1,
-        username: formData.usernameOrEmail,
-        email: 'user@example.com',
-        role: formData.usernameOrEmail === 'admin' ? 'admin' : 'user'
-      };
+      login(user, token);
       
-      login(mockUser);
-      
-      if (mockUser.role === 'admin') {
+      if (user.role === 'admin') {
         navigate('/admin');
       } else {
         navigate('/');
       }
     } catch (err) {
-      setError('Login failed. Please check your credentials.');
+      const message = err.response?.data?.message || 'Login failed. Please check your credentials.';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -66,17 +60,17 @@ const Login = () => {
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label htmlFor="usernameOrEmail">Username atau Email</label>
+            <label htmlFor="email">Email</label>
             <div className="input-wrapper">
               <div className="input-icon">
-                <UserIcon size={20} />
+                <EmailIcon size={20} />
               </div>
               <input
-                type="text"
-                id="usernameOrEmail"
-                name="usernameOrEmail"
-                placeholder="Masukkan username atau email"
-                value={formData.usernameOrEmail}
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Masukkan email"
+                value={formData.email}
                 onChange={handleChange}
                 required
               />

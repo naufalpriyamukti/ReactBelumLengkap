@@ -1,0 +1,76 @@
+TUGAS BACKEND
+
+BUAT AGAR DATA DUMMY FRONTEND HILANG DAN TERKONEKSI DENGAN BACKEND DATABASE LANGSUNG,
+BUAT DIBACKEND SAJA PAYMENT GATEWAY MIDTRANS SANDBOX KARENA FOLDER INI AKAN DIHOSTING DI NGROK,
+BUAT ROUTES DAN LOGIN DAN REGISTER MASUK KE BACKEND DAN MASUK KE DATABASE,
+UPDATE DI PROFILE.JSX AGAR BISA MENGUPLOAD GAMBAR PROFILE MASUK JUGA KE DATABASE,
+BUAT RIWAYAT TRANSAKSI DI TRANSAKSI SESUAI TRANSAKSI USER SESUAI AKUNNYA MASING-MASING,
+BUAT ROUTES SELURUH WEB MASUK YANG BENAR SUDAH ADA DI APP.JSX DAN MAIN.JSX PINDAHKAN KEBACKEND,
+
+HALAMAN ADMIN
+
+Total Produk,Total Pesanan,Total Pendapatan, Pesanan Pending DIAMBIL DARI BACKEND DATABASE
+
+admin/products.JSX
+
+UPDATE AGAR TERKONEKSI DENGAN DATABASE PRODUKNYA DIAMBIL DARI DATABASE JIKA CRUD PRODUK AKAN TAMPIL DI USER, BUAT MANAJEMEN UPLOAD GAMBAR BISA DRAG AND DROP BUAT AGAR BISA UPLOAD GAMBAR BUKAN URL UBAH DI FORM TAMBAH JANGAN MENGUBAH KESELURUHAN UI DI HALAMAN INI
+
+/admin/items.JSX
+
+SAMA BUAT TERKONEKSI DENGAN DATABASE MENGAMBIL DARI DATABASE JIKA CRUD TERSIMPAN DIDATABASE DAN TERTAMPIL, BUAT MANAJEMEN UPLOAD GAMBAR JUGA KARENA BELUM ADA FITUR INI DAN GAMBAR BISA DIDRAG AND DROP JANGAN MENGUBAH KESELURUHAN UI DI HALAMAN INI CUKUP UBAH FORM TAMBAH ITEMNYA
+
+/admin/orders.JSX
+
+BUAT TERKONEKSI DENGAN DATABASE EDIT PESANAN JUGA TERKONEKSI DENGAN DATABASE, DAN EDIT STATUS PESANAN 
+
+/admin/reports.JSX
+
+1.BUAT JUGA TERKONEKSI DENGAN DATABASE LAPORAN KEUANGAN JUGA TERKONEKSI DENGAN DATABASE INI MERUPAKAN LAPORAN KEUANGAN DARI DATABASE UNTUK LAPORAN KEUANGAN BERDASARKAN TRANSAKSI YANG ADA KARENA FRONTEND MENGISI DENGAN DATA DUMMY
+2.CETAK LAPORAN KEUANGAN BELUM BISA BUAT LAPORAN KEUANGAN DIHALAMAN INI BERFUNGSI, BUAT DIBACKEND
+3. FILTER TANGGAL BELUM BISA
+
+HALAMAN USER
+
+1.PADA PRODUCTDETAIL.JSX, USERHOME.JSX TERKONEKSI DENGAN DATABASE AGAR MENAMPILKAN PRODUK DAN ITEM SESUAI YANG DICRUD ADMIN, MENGAMBIL DARI DATABASE, JADI JIKA ADMIN CRUD AKAN TERTAMPIL DI USER JUGA
+2. PROFILE.JSX TERKONEKSI JUGA DENGAN DATABASE SERTA TAMBAHKAN UPLOAD GAMBAR PROFILE
+3. TRANSACTIONS.JSX BUAT TERKONEKSI DENGAN DATABASE, RIWAYAT TRANSAKSI SESUAI USER MASING-MASING ATUR DIDATABASENYA
+4. DI PAYMENT.JSX BUTTON BAYAR AKAN MENAMPILKAN SNAP MIDTRANS DAN DIATUR SAJA DI BACKEND FOLDER JANGAN FRONTEND SRC
+
+LIHAT database_schema.sql BUAT SCHEMA BARU SQL YANG SEDERHANA DAN SESUAI FUNGSI
+
+
+
+A. Spesifikasi Teknis & Arsitektur Wajib
+Setiap proyek wajib mengimplementasikan teknologi dan konsep berikut:
+1. Arsitektur: Wajib menerapkan prinsip-prinsip Clean Architecture. Pisahkan dengan
+jelas antara layers (misalnya: Controllers, Services/Use Cases,
+Repositories, Models/Entities).
+2. Framework & API: Gunakan Node.js dengan Express.js. Wajib menerapkan
+prinsip RESTful API.
+3. Operasi Database (CRUD): Aplikasi harus mampu melakukan operasi Create,
+Read, Update, Delete pada entitas utama (contoh: produk, artikel, booking).
+○ SQL: MYSQL
+4. Autentikasi & Autorisasi (2 Peran):
+○ Terapkan sistem login dan register untuk proteksi routes.
+○ Wajib ada minimal dua peran (role), contoh: admin dan user. Hak akses
+harus dibedakan secara jelas.
+○ Wajib melakukan hashing pada password pengguna.
+5. Validasi Data: Validasi semua request body yang masuk, seperti login sesuai
+harapan (password rentang 6-8 karakter).
+6. Manajemen File (Upload): Harus ada minimal satu fitur upload file (misal: gambar
+produk, foto profil).
+7. Cetak PDF: Aplikasi harus memiliki fitur untuk men-generate laporan atau data
+dalam format PDF.
+8. Manajemen Konfigurasi: Gunakan environment variables (.env) untuk data
+sensitif.
+B. Frontend (Sisi Klien)
+○ Framework: Sangat direkomendasikan untuk membangun frontend menggunakan
+React.
+○ Manajemen State: Gunakan hooks React (seperti useState, useEffect,
+useContext) untuk mengelola state aplikasi.
+○ Routing: Implementasikan navigasi antar halaman menggunakan React Router.
+○ Komunikasi API: Lakukan pemanggilan ke backend API (fetch/GET, POST, PUT,
+DELETE).
+
+
+

@@ -3,55 +3,31 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import ProductCard from '../../components/ProductCard';
 import Carousel from '../../components/Carousel';
+import { productsAPI } from '../../services/api';
 import '../../css/user.css';
 
 const UserHome = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    // TODO: Replace with actual API call
-    // fetchProducts();
-    
-    // Mock data for testing
-    const mockProducts = [
-      {
-        id: 1,
-        name: 'Mobile Legends',
-        description: 'Top-up Diamond Mobile Legends Bang Bang',
-        image: '/images/mobile-legends.jpg',
-        category: 'MOBA',
-        popular: true
-      },
-      {
-        id: 2,
-        name: 'Free Fire',
-        description: 'Top-up Diamond Free Fire',
-        image: '/images/free-fire.jpg',
-        category: 'Battle Royale',
-        popular: true
-      },
-      {
-        id: 3,
-        name: 'PUBG Mobile',
-        description: 'Top-up UC PUBG Mobile',
-        image: '/images/pubg.jpg',
-        category: 'Battle Royale',
-        popular: false
-      },
-      {
-        id: 4,
-        name: 'Genshin Impact',
-        description: 'Top-up Genesis Crystal Genshin Impact',
-        image: '/images/genshin.jpg',
-        category: 'RPG',
-        popular: true
-      }
-    ];
-    
-    setProducts(mockProducts);
-    setLoading(false);
+    fetchProducts();
   }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await productsAPI.getAll({ active: true });
+      const productsData = response.data.data.products;
+      setProducts(productsData);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      setError('Gagal memuat produk. Silakan coba lagi.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="user-home">
@@ -66,6 +42,8 @@ const UserHome = () => {
             <div className="products-grid">
               {loading ? (
                 <div className="loading">Loading products...</div>
+              ) : error ? (
+                <div className="error-message">{error}</div>
               ) : (
                 products.map(product => (
                   <ProductCard key={product.id} product={product} />
